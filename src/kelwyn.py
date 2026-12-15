@@ -27,6 +27,7 @@ def GetCommandLineArgs(Version):
   ArgParser.add_argument("--config",dest="ConfigFile",type=str,metavar="PATH",help="Path to config file (default: same directory as python script)",default=None)
   ArgParser.add_argument("--history",dest="HistoryFile",type=str,metavar="PATH",help="Path to history file (default: same directory as python script)",default=None)
   ArgParser.add_argument("--debug-log",dest="DebugLogFile",type=str,metavar="PATH",help="Path to debug log file (default: same directory as python script)",default=None)
+  ArgParser.add_argument("--debug-off",dest="DebugOff",action="store_true",help="Disable debug logging",default=False)
   ArgParser.add_argument("--skip-init",dest="SkipInit",action="store_true",help="Skip the init script (use with --run or --command)",default=False)
   ArgParser.add_argument("--init-command",dest="InitCommand",type=str,metavar="CMD",help="Command to execute at startup (use with --run)",default=None)
   ArgParser.add_argument("--init-script",dest="InitScript",type=str,metavar="PATH",help="Path to init script to execute at startup (use with --run)",default=None)
@@ -77,7 +78,9 @@ def StartShell(MainFilePath,Version,Args):
     HistoryFile=Path(os.path.dirname(os.path.abspath(MainFilePath))).parent / const.HISTORY_FILE
   
   #Get debug log file
-  if Args.DebugLogFile!=None:
+  if Args.DebugOff==True:
+    DebugLogFile=None
+  elif Args.DebugLogFile!=None:
     DebugLogFile=Args.DebugLogFile
   elif "debug_log_file" in config.Get():
     DebugLogFile=config.Get()["debug_log_file"]
