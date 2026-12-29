@@ -114,16 +114,47 @@ class ShellHistory:
   # - string: Suggested command string, or None if no match found
   # -------------------------------------------------------------------------
   def GetGhostSuggestion(self,CmdBuffer,Index):
+    
+    #Build ghost matches for the current command buffer
     if CmdBuffer!=self.GhostSearchString:
+      
+      #Initialize match lists and seen sets for each priority group
       Path=os.getcwd()
-      self.Matches1=list(dict.fromkeys([Cmd["cmd"][len(CmdBuffer):] for Cmd in reversed(self.PathCommands) if Cmd["cmd"].startswith(CmdBuffer) and Cmd["path"]==Path and Cmd["rc"]==True]))
-      self.Matches2=list(dict.fromkeys([Cmd["cmd"][len(CmdBuffer):] for Cmd in reversed(self.PathCommands) if Cmd["cmd"].startswith(CmdBuffer) and Cmd["path"]==Path]))
-      self.Matches3=list(dict.fromkeys([Cmd["cmd"][len(CmdBuffer):] for Cmd in reversed(self.PathCommands) if Cmd["cmd"].startswith(CmdBuffer) and Cmd["rc"]==True]))
-      self.Matches4=list(dict.fromkeys([Cmd["cmd"][len(CmdBuffer):] for Cmd in reversed(self.PathCommands) if Cmd["cmd"].startswith(CmdBuffer)]))
+      self.Matches1=[]
+      self.Matches2=[]
+      self.Matches3=[]
+      self.Matches4=[]
+      Seen1=set()
+      Seen2=set()
+      Seen3=set()
+      Seen4=set()
+      
+      #Build each priority group newest-first while traversing history once.
+      for Entry in reversed(self.PathCommands):
+        Command=Entry["cmd"]
+        if Command.startswith(CmdBuffer)==False:
+          continue
+        Suffix=Command[len(CmdBuffer):]
+        IsCurrentPath=Entry["path"]==Path
+        IsSuccessful=Entry["rc"]==True
+        if IsCurrentPath and IsSuccessful and Suffix not in Seen1:
+          self.Matches1.append(Suffix)
+          Seen1.add(Suffix)
+        if IsCurrentPath and Suffix not in Seen2:
+          self.Matches2.append(Suffix)
+          Seen2.add(Suffix)
+        if IsSuccessful and Suffix not in Seen3:
+          self.Matches3.append(Suffix)
+          Seen3.add(Suffix)
+        if Suffix not in Seen4:
+          self.Matches4.append(Suffix)
+          Seen4.add(Suffix)
       self.GhostMatches=list(dict.fromkeys(chain(self.Matches1,self.Matches2,self.Matches3,self.Matches4)))
       self.GhostSearchString=CmdBuffer
     if len(self.GhostMatches)==0:
       return None
+    
+    #Return the ghost match at the specified index, wrapping around if necessary
     return self.GhostMatches[Index%len(self.GhostMatches)]
   
   # -------------------------------------------------------------------------
